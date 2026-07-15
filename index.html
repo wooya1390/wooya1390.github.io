@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>모바일 최적화 대출 및 현금흐름 시뮬레이터</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg: #f1f5f9;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+            --positive: #059669;
+            --positive-bg: #ecfdf5;
+            --negative: #dc2626;
+            --negative-bg: #fef2f2;
+        }
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 12px;
+            font-size: 15px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            font-size: 1.5rem;
+            margin: 15px 0 20px 0;
+            font-weight: 800;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+        @media (min-width: 992px) {
+            .grid {
+                grid-template-columns: 360px 1fr;
+            }
+        }
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
+        }
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 16px;
+            border-left: 4px solid var(--primary);
+            padding-left: 8px;
+            color: var(--text);
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #475569;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        input[type="number"]:focus {
+            border-color: var(--primary);
+        }
+        
+        /* 모바일 결과 카드 디자인 (기본활성화) */
+        .mobile-results {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+        .year-card {
+            background: #fff;
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 2px 4px rgb(0 0 0 / 0.02);
+        }
+        .year-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px dashed var(--border);
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+        }
+        .year-title {
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: var(--primary);
+        }
+        .year-badge {
+            font-size: 0.75rem;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-weight: 600;
+            background: #e2e8f0;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+        .info-row span:first-child {
+            color: #64748b;
+        }
+        .info-row span:last-child {
+            font-weight: 500;
+        }
+        .result-cashflow {
+            margin-top: 8px;
+            padding: 8px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        .cash-pos {
+            background-color: var(--positive-bg);
+            color: var(--positive);
+        }
+        .cash-neg {
+            background-color: var(--negative-bg);
+            color: var(--negative);
+        }
+
+        /* PC용 테이블 숨김 (모바일 기준) */
+        .pc-table-container {
+            display: none;
+        }
+
+        /* 큰 화면 장치에서의 스타일 정의 */
+        @media (min-width: 768px) {
+            .mobile-results {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (min-width: 992px) {
+            .mobile-results {
+                display: none; /* 태블릿/모바일 카드 뷰 숨김 */
+            }
+            .pc-table-container {
+                display: block; /* PC 표 보임 */
+                overflow-x: auto;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                text-align: right;
+                font-size: 0.9rem;
+            }
+            th, td {
+                padding: 10px 12px;
+                border-bottom: 1px solid var(--border);
+            }
+            th {
+                background-color: #f1f5f9;
+                font-weight: bold;
+                text-align: center;
+            }
+            td.text-center {
+                text-align: center;
+            }
+            .pos { color: var(--positive); font-weight: bold; }
+            .neg { color: var(--negative); font-weight: bold; }
+        }
+        
+        .note {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 15px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>💸 스마트 대출·현금흐름 시뮬</h1>
+    
+    <div class="grid">
+        <div class="card">
+            <div class="card-title">재무 입력 설정</div>
+            
+            <div class="form-group">
+                <label>초기 대출 원금 (만 원)</label>
+                <input type="number" id="loanAmount" value="50000" step="1000">
+            </div>
+            <div class="form-group">
+                <label>대출 금리 (연 %)</label>
+                <input type="number" id="interestRate" value="4.6" step="0.1">
+            </div>
+            <div class="form-group">
+                <label>본인 부담 금리 (연 %)</label>
+                <input type="number" id="userRate" value="1.5" step="0.1">
+            </div>
+            <div class="form-group">
+                <label>거치 기간 (년)</label>
+                <input type="number" id="gracePeriod" value="3" min="0">
+            </div>
+            <div class="form-group">
+                <label>상환 기간 (년)</label>
+                <input type="number" id="repayPeriod" value="10" min="1">
+            </div>
+            <div class="form-group">
+                <label>26년 기준 시작 월급 (만 원)</label>
+                <input type="number" id="baseSalary" value="550">
+            </div>
+            <div class="form-group">
+                <label>매년 급여 상승률 (%)</label>
+                <input type="number" id="salaryGrowth" value="4" step="0.5">
+            </div>
+            <div class="form-group">
+                <label>월 고정 생활비 (만 원)</label>
+                <input type="number" id="monthlyCost" value="350">
+            </div>
+            <div class="form-group">
+                <label>소득세 한계세율 (%)</label>
+                <input type="number" id="taxRate" value="38.5" step="0.1">
+            </div>
+            <div class="form-group">
+                <label>거치 중 개인 추가 상환금 (만 원)</label>
+                <input type="number" id="extraPrepay" value="10000" step="1000">
+            </div>
+            <div class="form-group">
+                <label>매년 말 주식 상환액 (만 원)</label>
+                <input type="number" id="stockPrepay" value="4000" step="500">
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">상환 계획표</div>
+            
+            <div class="mobile-results" id="mobileResults">
+                </div>
+
+            <div class="pc-table-container">
+                <table id="resultTable">
+                    <thead>
+                        <tr>
+                            <th rowspan="2">연도</th>
+                            <th rowspan="2">구분</th>
+                            <th rowspan="2">기초 잔액</th>
+                            <th rowspan="2">세후 월급</th>
+                            <th colspan="2">월 상환액</th>
+                            <th rowspan="2">회사 지원분<br>세금 부담(월)</th>
+                            <th rowspan="2">주식 상환<br>(연 말)</th>
+                            <th rowspan="2">월 가용 현금</th>
+                        </tr>
+                        <tr>
+                            <th>월 이자</th>
+                            <th>월 원리금</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        </tbody>
+                </table>
+            </div>
+            
+            <div class="note">
+                * 본 계산기는 연도별 주식 상환(2028년말, 2029년말, 2030년말 총 3회) 및 대출 감소에 따른 소득세 감소 효과를 자동 연동합니다.<br>
+                * 상환 도중 주식 상환 시 다음 해 월 상환금이 줄어드는 '납입원금 감액형'을 적용합니다.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const inputs = document.querySelectorAll('input');
+    inputs.forEach(input => input.addEventListener('input', calculate));
+
+    function calculate() {
+        const loanAmount = parseFloat(document.getElementById('loanAmount').value) || 0;
+        const interestRate = (parseFloat(document.getElementById('interestRate').value) || 0) / 100;
+        const userRate = (parseFloat(document.getElementById('userRate').value) || 0) / 100;
+        const companyRate = interestRate - userRate;
+        
+        const gracePeriod = parseInt(document.getElementById('gracePeriod').value) || 0;
+        const repayPeriod = parseInt(document.getElementById('repayPeriod').value) || 0;
+        
+        const baseSalary = parseFloat(document.getElementById('baseSalary').value) || 0;
+        const salaryGrowth = (parseFloat(document.getElementById('salaryGrowth').value) || 0) / 100;
+        const monthlyCost = parseFloat(document.getElementById('monthlyCost').value) || 0;
+        const taxRate = (parseFloat(document.getElementById('taxRate').value) || 0) / 100;
+        
+        const extraPrepay = parseFloat(document.getElementById('extraPrepay').value) || 0;
+        const stockPrepay = parseFloat(document.getElementById('stockPrepay').value) || 0;
+
+        const tbody = document.querySelector('#resultTable tbody');
+        const mobileContainer = document.getElementById('mobileResults');
+        
+        tbody.innerHTML = '';
+        mobileContainer.innerHTML = '';
+
+        let currentBalance = loanAmount;
+        let activeSalary = baseSalary;
+        const totalYears = gracePeriod + repayPeriod;
+        
+        for (let yearIdx = 1; yearIdx <= totalYears; yearIdx++) {
+            const year = 2026 + yearIdx;
+            const isGrace = yearIdx <= gracePeriod;
+            
+            activeSalary = activeSalary * (1 + (yearIdx === 1 ? 0 : salaryGrowth));
+
+            let monthlyInterest = 0;
+            let monthlyPrincipalRepay = 0;
+            let currentMonthlyRepayment = 0;
+            let stockPaymentThisYear = 0;
+
+            if (year === 2028 || year === 2029 || year === 2030) {
+                stockPaymentThisYear = stockPrepay;
+            }
+
+            if (isGrace) {
+                monthlyInterest = (currentBalance * userRate) / 12;
+                currentMonthlyRepayment = monthlyInterest;
+            } else {
+                const remainingMonths = (totalYears - yearIdx + 1) * 12;
+                const r = userRate / 12;
+                if (r > 0) {
+                    currentMonthlyRepayment = (currentBalance * r * Math.pow(1 + r, remainingMonths)) / (Math.pow(1 + r, remainingMonths) - 1);
+                } else {
+                    currentMonthlyRepayment = currentBalance / remainingMonths;
+                }
+            }
+
+            const monthlyTaxBurden = (currentBalance * companyRate) / 12 * taxRate;
+            const monthlyCashflow = activeSalary - currentMonthlyRepayment - monthlyTaxBurden - monthlyCost;
+
+            const displayBalance = Math.round(currentBalance);
+            const displaySalary = Math.round(activeSalary);
+            const displayInterest = isGrace ? Math.round(currentMonthlyRepayment) : 0;
+            const displayRepayment = !isGrace ? Math.round(currentMonthlyRepayment) : 0;
+            const displayTax = Math.round(monthlyTaxBurden);
+            const displayStock = stockPaymentThisYear;
+            const displayCashflow = Math.round(monthlyCashflow);
+
+            const isPositive = displayCashflow >= 0;
+            const cashClass = isPositive ? 'pos' : 'neg';
+            const cashSign = isPositive ? '+' : '';
+            const mobileCashClass = isPositive ? 'cash-pos' : 'cash-neg';
+
+            // 1. PC용 테이블 행 추가
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="text-center">${year}</td>
+                <td class="text-center">${isGrace ? '거치 ' + yearIdx : '상환 ' + (yearIdx - gracePeriod)}</td>
+                <td>${displayBalance.toLocaleString()}</td>
+                <td>${displaySalary.toLocaleString()}</td>
+                <td>${isGrace ? displayInterest.toLocaleString() : '-'}</td>
+                <td>${!isGrace ? displayRepayment.toLocaleString() : '-'}</td>
+                <td>${displayTax.toLocaleString()}</td>
+                <td class="text-center" style="color:var(--primary); font-weight:bold;">${displayStock > 0 ? displayStock.toLocaleString() : '-'}</td>
+                <td class="${cashClass}">${cashSign}${displayCashflow.toLocaleString()}</td>
+            `;
+            tbody.appendChild(tr);
+
+            // 2. 모바일용 카드 추가
+            const card = document.createElement('div');
+            card.className = 'year-card';
+            card.innerHTML = `
+                <div class="year-header">
+                    <span class="year-title">${year}년</span>
+                    <span class="year-badge">${isGrace ? '거치 ' + yearIdx + '년차' : '상환 ' + (yearIdx - gracePeriod) + '년차'}</span>
+                </div>
+                <div class="info-row"><span>기초 원금 잔액</span><span>${displayBalance.toLocaleString()} 만원</span></div>
+                <div class="info-row"><span>세후 월 급여</span><span>${displaySalary.toLocaleString()} 만원</span></div>
+                <div class="info-row"><span>${isGrace ? '월 이자 납부' : '월 원리금 상환'}</span><span>${isGrace ? displayInterest.toLocaleString() : displayRepayment.toLocaleString()} 만원</span></div>
+                <div class="info-row"><span>회사 지원 이자 세금(월)</span><span>${displayTax.toLocaleString()} 만원</span></div>
+                ${displayStock > 0 ? `<div class="info-row" style="color:var(--primary); font-weight:bold;"><span>연말 주식 상환</span><span>${displayStock.toLocaleString()} 만원</span></div>` : ''}
+                <div class="result-cashflow ${mobileCashClass}">
+                    <span>월 가용 현금</span>
+                    <span>${cashSign}${displayCashflow.toLocaleString()} 만원</span>
+                </div>
+            `;
+            mobileContainer.appendChild(card);
+
+            // 다음 연도 데이터 업데이트
+            if (isGrace) {
+                currentBalance -= stockPaymentThisYear;
+                if (yearIdx === gracePeriod) {
+                    currentBalance -= extraPrepay;
+                }
+            } else {
+                const r = userRate / 12;
+                let balanceAfterPayment = currentBalance;
+                for(let m = 0; m < 12; m++) {
+                    const interestForMonth = balanceAfterPayment * r;
+                    const principalForMonth = currentMonthlyRepayment - interestForMonth;
+                    balanceAfterPayment -= principalForMonth;
+                }
+                currentBalance = balanceAfterPayment - stockPaymentThisYear;
+            }
+            if (currentBalance < 0) currentBalance = 0;
+        }
+    }
+
+    calculate();
+</script>
+
+</body>
+</html>
