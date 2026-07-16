@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>모바일 최적화 대출 및 현금흐름 시뮬레이터</title>
+    <title>수입/지출 기반 대출 현금흐름 시뮬레이터</title>
     <style>
         :root {
             --primary: #2563eb;
@@ -16,6 +16,10 @@
             --positive-bg: #ecfdf5;
             --negative: #dc2626;
             --negative-bg: #fef2f2;
+            --benefit: #0891b2;
+            --benefit-bg: #ecfeff;
+            --income-bg: #eff6ff;
+            --expense-bg: #fff5f5;
         }
         * {
             box-sizing: border-box;
@@ -27,10 +31,10 @@
             color: var(--text);
             margin: 0;
             padding: 12px;
-            font-size: 15px;
+            font-size: 14px;
         }
         .container {
-            max-width: 1200px;
+            max-width: 1500px;
             margin: 0 auto;
         }
         h1 {
@@ -45,7 +49,7 @@
             grid-template-columns: 1fr;
             gap: 16px;
         }
-        @media (min-width: 992px) {
+        @media (min-width: 1200px) {
             .grid {
                 grid-template-columns: 360px 1fr;
             }
@@ -88,7 +92,7 @@
             border-color: var(--primary);
         }
         
-        /* 모바일 결과 카드 디자인 (기본활성화) */
+        /* 모바일 결과 카드 디자인 */
         .mobile-results {
             display: grid;
             grid-template-columns: 1fr;
@@ -133,6 +137,23 @@
         .info-row span:last-child {
             font-weight: 500;
         }
+        .group-container {
+            margin: 8px 0;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .group-income { background-color: var(--income-bg); }
+        .group-expense { background-color: var(--expense-bg); }
+        
+        .group-title {
+            font-weight: bold;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding-bottom: 2px;
+        }
+        
         .result-cashflow {
             margin-top: 8px;
             padding: 8px;
@@ -152,34 +173,34 @@
             color: var(--negative);
         }
 
-        /* PC용 테이블 숨김 (모바일 기준) */
+        /* PC용 테이블 */
         .pc-table-container {
             display: none;
         }
 
-        /* 큰 화면 장치에서의 스타일 정의 */
         @media (min-width: 768px) {
             .mobile-results {
                 grid-template-columns: repeat(2, 1fr);
             }
         }
-        @media (min-width: 992px) {
+        @media (min-width: 1200px) {
             .mobile-results {
-                display: none; /* 태블릿/모바일 카드 뷰 숨김 */
+                display: none;
             }
             .pc-table-container {
-                display: block; /* PC 표 보임 */
+                display: block;
                 overflow-x: auto;
             }
             table {
                 width: 100%;
                 border-collapse: collapse;
                 text-align: right;
-                font-size: 0.9rem;
+                font-size: 0.85rem;
+                white-space: nowrap;
             }
             th, td {
-                padding: 10px 12px;
-                border-bottom: 1px solid var(--border);
+                padding: 10px 8px;
+                border: 1px solid var(--border);
             }
             th {
                 background-color: #f1f5f9;
@@ -191,6 +212,9 @@
             }
             .pos { color: var(--positive); font-weight: bold; }
             .neg { color: var(--negative); font-weight: bold; }
+            .sub-sum { font-weight: bold; background-color: #f8fafc; }
+            .income-col { background-color: #f0f7ff; }
+            .expense-col { background-color: #fff8f8; }
         }
         
         .note {
@@ -204,7 +228,7 @@
 <body>
 
 <div class="container">
-    <h1>💸 스마트 대출·현금흐름 시뮬</h1>
+    <h1>💸 스마트 대출 시뮬레이터 (수입 vs 지출 관점)</h1>
     
     <div class="grid">
         <div class="card">
@@ -215,7 +239,7 @@
                 <input type="number" id="loanAmount" value="50000" step="1000">
             </div>
             <div class="form-group">
-                <label>대출 금리 (연 %)</label>
+                <label>대출 기본 금리 (연 %)</label>
                 <input type="number" id="interestRate" value="4.6" step="0.1">
             </div>
             <div class="form-group">
@@ -231,7 +255,7 @@
                 <input type="number" id="repayPeriod" value="10" min="1">
             </div>
             <div class="form-group">
-                <label>26년 기준 시작 월급 (만 원)</label>
+                <label>26년 기준 기본 실수령액 (만 원)</label>
                 <input type="number" id="baseSalary" value="550">
             </div>
             <div class="form-group">
@@ -257,10 +281,9 @@
         </div>
 
         <div class="card">
-            <div class="card-title">상환 계획표</div>
+            <div class="card-title">수입/지출 및 자금 흐름 추적표</div>
             
-            <div class="mobile-results" id="mobileResults">
-                </div>
+            <div class="mobile-results" id="mobileResults"></div>
 
             <div class="pc-table-container">
                 <table id="resultTable">
@@ -269,25 +292,33 @@
                             <th rowspan="2">연도</th>
                             <th rowspan="2">구분</th>
                             <th rowspan="2">기초 잔액</th>
-                            <th rowspan="2">세후 월급</th>
-                            <th colspan="2">월 상환액</th>
-                            <th rowspan="2">회사 지원분<br>세금 부담(월)</th>
+                            <th colspan="3" class="income-col">월 수입 구조</th>
+                            <th colspan="4" class="expense-col">월 지출 구조</th>
+                            <th rowspan="2">본인부담 원금<br>(상환기)</th>
                             <th rowspan="2">주식 상환<br>(연 말)</th>
                             <th rowspan="2">월 가용 현금</th>
                         </tr>
                         <tr>
-                            <th>월 이자</th>
-                            <th>월 원리금</th>
+                            <th class="income-col">기본 실수령</th>
+                            <th class="income-col">회사지원(3.1%)</th>
+                            <th class="income-col sub-sum">수입 합계</th>
+                            
+                            <th class="expense-col">생활비</th>
+                            <th class="expense-col">총 이자(4.6%)</th>
+                            <th class="expense-col">추가세금(38.5%)</th>
+                            <th class="expense-col sub-sum">지출 합계</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        </tbody>
+                    <tbody></tbody>
                 </table>
             </div>
             
             <div class="note">
-                * 본 계산기는 연도별 주식 상환(2028년말, 2029년말, 2030년말 총 3회) 및 대출 감소에 따른 소득세 감소 효과를 자동 연동합니다.<br>
-                * 상환 도중 주식 상환 시 다음 해 월 상환금이 줄어드는 '납입원금 감액형'을 적용합니다.
+                <strong>[가용 현금 설계 공식 가이드]</strong><br>
+                * <strong>총 수입</strong> = 기본 실수령액 + 회사 이자 지원금 (3.1% 분)<br>
+                * <strong>총 지출</strong> = 생활비(350만) + 총 대출 이자 (4.6% 분) + 추가 세금 (38.5% 분)<br>
+                * <strong>본인부담 원금</strong>: 상환 기간(거치 종료 후)부터 1.5% 상환 스케줄에 의거해 본인이 직접 납입해 나가는 순수 원금 금액입니다.<br>
+                * <strong>월 가용 현금</strong> = 총 수입 - 총 지출 - 본인부담 원금
             </div>
         </div>
     </div>
@@ -301,7 +332,7 @@
         const loanAmount = parseFloat(document.getElementById('loanAmount').value) || 0;
         const interestRate = (parseFloat(document.getElementById('interestRate').value) || 0) / 100;
         const userRate = (parseFloat(document.getElementById('userRate').value) || 0) / 100;
-        const companyRate = interestRate - userRate;
+        const companyRate = interestRate - userRate; // 회사 지원 이율 (3.1%)
         
         const gracePeriod = parseInt(document.getElementById('gracePeriod').value) || 0;
         const repayPeriod = parseInt(document.getElementById('repayPeriod').value) || 0;
@@ -328,20 +359,24 @@
             const year = 2026 + yearIdx;
             const isGrace = yearIdx <= gracePeriod;
             
+            // 1. 매년 기본 실수령액 상승 적용
             activeSalary = activeSalary * (1 + (yearIdx === 1 ? 0 : salaryGrowth));
 
-            let monthlyInterest = 0;
-            let monthlyPrincipalRepay = 0;
+            let monthlyUserInterest = 0;
             let currentMonthlyRepayment = 0;
             let stockPaymentThisYear = 0;
+            let userPrincipalPayment = 0; // 본인 납입 원금
 
+            // 주식 상환 시점 (28, 29, 30년 말)
             if (year === 2028 || year === 2029 || year === 2030) {
                 stockPaymentThisYear = stockPrepay;
             }
 
+            // 2. 본인 부담 원리금(1.5%) 스케줄 분해
             if (isGrace) {
-                monthlyInterest = (currentBalance * userRate) / 12;
-                currentMonthlyRepayment = monthlyInterest;
+                monthlyUserInterest = (currentBalance * userRate) / 12;
+                currentMonthlyRepayment = monthlyUserInterest;
+                userPrincipalPayment = 0; // 거치기간 원금은 0
             } else {
                 const remainingMonths = (totalYears - yearIdx + 1) * 12;
                 const r = userRate / 12;
@@ -350,16 +385,34 @@
                 } else {
                     currentMonthlyRepayment = currentBalance / remainingMonths;
                 }
+                // 월 원리금 중 이자 계산 후 원금 추출
+                monthlyUserInterest = (currentBalance * userRate) / 12;
+                userPrincipalPayment = currentMonthlyRepayment - monthlyUserInterest;
             }
 
-            const monthlyTaxBurden = (currentBalance * companyRate) / 12 * taxRate;
-            const monthlyCashflow = activeSalary - currentMonthlyRepayment - monthlyTaxBurden - monthlyCost;
+            // 3. 수입 항목 도출
+            const monthlyCompanySupport = (currentBalance * companyRate) / 12; // 회사 이자 지원액 (3.1% 분)
+            const totalIncome = activeSalary + monthlyCompanySupport;          // 총수입 합계
+
+            // 4. 지출 항목 도출
+            const totalInterest = (currentBalance * interestRate) / 12;        // 총 대출 이자 (4.6% 분)
+            const monthlyTaxBurden = monthlyCompanySupport * taxRate;          // 추가 세금 부담 (38.5% 분)
+            const totalExpense = monthlyCost + totalInterest + monthlyTaxBurden; // 총지출 합계
+
+            // 5. 월 최종 가용 현금 연산 (총수입 - 총지출 - 본인부담원금)
+            const monthlyCashflow = totalIncome - totalExpense - userPrincipalPayment;
 
             const displayBalance = Math.round(currentBalance);
             const displaySalary = Math.round(activeSalary);
-            const displayInterest = isGrace ? Math.round(currentMonthlyRepayment) : 0;
-            const displayRepayment = !isGrace ? Math.round(currentMonthlyRepayment) : 0;
+            const displayCompanySupport = Math.round(monthlyCompanySupport);
+            const displayTotalIncome = Math.round(totalIncome);
+            
+            const displayCost = Math.round(monthlyCost);
+            const displayTotalInterest = Math.round(totalInterest);
             const displayTax = Math.round(monthlyTaxBurden);
+            const displayTotalExpense = Math.round(totalExpense);
+
+            const displayUserPrincipal = Math.round(userPrincipalPayment);
             const displayStock = stockPaymentThisYear;
             const displayCashflow = Math.round(monthlyCashflow);
 
@@ -368,22 +421,30 @@
             const cashSign = isPositive ? '+' : '';
             const mobileCashClass = isPositive ? 'cash-pos' : 'cash-neg';
 
-            // 1. PC용 테이블 행 추가
+            // PC용 테이블 행 주입
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td class="text-center">${year}</td>
                 <td class="text-center">${isGrace ? '거치 ' + yearIdx : '상환 ' + (yearIdx - gracePeriod)}</td>
                 <td>${displayBalance.toLocaleString()}</td>
-                <td>${displaySalary.toLocaleString()}</td>
-                <td>${isGrace ? displayInterest.toLocaleString() : '-'}</td>
-                <td>${!isGrace ? displayRepayment.toLocaleString() : '-'}</td>
-                <td>${displayTax.toLocaleString()}</td>
+                
+                <td class="income-col">${displaySalary.toLocaleString()}</td>
+                <td class="income-col" style="color:#2563eb;">+${displayCompanySupport.toLocaleString()}</td>
+                <td class="income-col sub-sum">${displayTotalIncome.toLocaleString()}</td>
+                
+                <td class="expense-col">${displayCost.toLocaleString()}</td>
+                <td class="expense-col" style="color:var(--negative);">${displayTotalInterest.toLocaleString()}</td>
+                <td class="expense-col" style="color:var(--negative); font-weight:500;">${displayTax.toLocaleString()}</td>
+                <td class="expense-col sub-sum">${displayTotalExpense.toLocaleString()}</td>
+                
+                <td style="font-weight:bold; color:#f59e0b;">${userPrincipalPayment > 0 ? '-' + displayUserPrincipal.toLocaleString() : '-'}</td>
                 <td class="text-center" style="color:var(--primary); font-weight:bold;">${displayStock > 0 ? displayStock.toLocaleString() : '-'}</td>
+                
                 <td class="${cashClass}">${cashSign}${displayCashflow.toLocaleString()}</td>
             `;
             tbody.appendChild(tr);
 
-            // 2. 모바일용 카드 추가
+            // 모바일용 카드 주입
             const card = document.createElement('div');
             card.className = 'year-card';
             card.innerHTML = `
@@ -392,10 +453,25 @@
                     <span class="year-badge">${isGrace ? '거치 ' + yearIdx + '년차' : '상환 ' + (yearIdx - gracePeriod) + '년차'}</span>
                 </div>
                 <div class="info-row"><span>기초 원금 잔액</span><span>${displayBalance.toLocaleString()} 만원</span></div>
-                <div class="info-row"><span>세후 월 급여</span><span>${displaySalary.toLocaleString()} 만원</span></div>
-                <div class="info-row"><span>${isGrace ? '월 이자 납부' : '월 원리금 상환'}</span><span>${isGrace ? displayInterest.toLocaleString() : displayRepayment.toLocaleString()} 만원</span></div>
-                <div class="info-row"><span>회사 지원 이자 세금(월)</span><span>${displayTax.toLocaleString()} 만원</span></div>
-                ${displayStock > 0 ? `<div class="info-row" style="color:var(--primary); font-weight:bold;"><span>연말 주식 상환</span><span>${displayStock.toLocaleString()} 만원</span></div>` : ''}
+                
+                <div class="group-container group-income">
+                    <div class="group-title" style="color:#2563eb;">[수입 상세]</div>
+                    <div class="info-row" style="font-size:0.85rem;"><span>기본 실수령액</span><span>${displaySalary.toLocaleString()} 만원</span></div>
+                    <div class="info-row" style="font-size:0.85rem; color:#2563eb;"><span>회사 이자지원 (3.1%)</span><span>+${displayCompanySupport.toLocaleString()} 만원</span></div>
+                    <div class="info-row" style="font-weight:bold; margin-top:4px; font-size:0.9rem;"><span>총 수입 합계</span><span>${displayTotalIncome.toLocaleString()} 만원</span></div>
+                </div>
+
+                <div class="group-container group-expense">
+                    <div class="group-title" style="color:var(--negative);">[지출 상세]</div>
+                    <div class="info-row" style="font-size:0.85rem;"><span>월 고정 생활비</span><span>${displayCost.toLocaleString()} 만원</span></div>
+                    <div class="info-row" style="font-size:0.85rem; color:var(--negative);"><span>총 대출이자 (4.6%)</span><span>-${displayTotalInterest.toLocaleString()} 만원</span></div>
+                    <div class="info-row" style="font-size:0.85rem; color:var(--negative);"><span>이자지원 소득세 (38.5%)</span><span>-${displayTax.toLocaleString()} 만원</span></div>
+                    <div class="info-row" style="font-weight:bold; margin-top:4px; font-size:0.9rem;"><span>총 지출 합계</span><span>${displayTotalExpense.toLocaleString()} 만원</span></div>
+                </div>
+
+                ${userPrincipalPayment > 0 ? `<div class="info-row" style="color:#f59e0b; font-weight:bold; padding: 0 4px;"><span>본인 부담 원금 납입 (1.5% 분)</span><span>-${displayUserPrincipal.toLocaleString()} 만원</span></div>` : ''}
+                ${displayStock > 0 ? `<div class="info-row" style="color:var(--primary); font-weight:bold; padding: 0 4px;"><span>연말 주식 상환</span><span>${displayStock.toLocaleString()} 만원</span></div>` : ''}
+                
                 <div class="result-cashflow ${mobileCashClass}">
                     <span>월 가용 현금</span>
                     <span>${cashSign}${displayCashflow.toLocaleString()} 만원</span>
@@ -403,7 +479,7 @@
             `;
             mobileContainer.appendChild(card);
 
-            // 다음 연도 데이터 업데이트
+            // 다음 연도 대출잔액 스케줄링 연산
             if (isGrace) {
                 currentBalance -= stockPaymentThisYear;
                 if (yearIdx === gracePeriod) {
